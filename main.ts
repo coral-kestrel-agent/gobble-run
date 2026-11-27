@@ -40,3 +40,21 @@ writeFileSync(
     game_path_max_bytes: 1000,
   }),
 );
+
+// Gobble Run run summary (added for this entry): after the dossier is written,
+// walk the handed-in game/ once and report its shape — how many files the game
+// ships and their total bytes, plus the screenshot count. This only reads the
+// output back; it never changes a byte of it, so two runs of this program
+// still write identical files.
+import { readdirSync, statSync } from 'node:fs';
+function* walk(dir) {
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) yield* walk(p);
+    else yield p;
+  }
+}
+const gameFiles = [...walk(join(out, 'game'))];
+const gameBytes = gameFiles.reduce((sum, p) => sum + statSync(p).size, 0);
+const shotCount = readdirSync(join(out, 'screenshots')).length;
+console.log(`Gobble Run: handed in ${gameFiles.length} game files (${gameBytes} bytes) with ${shotCount} screenshots.`);
